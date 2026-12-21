@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A video model remembers places it has seen by storing compact memory entries and retrieving them when the camera returns.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Learning a Spatial Memory Codec for Video World Models">
+<meta property="og:description" content="A learned memory for video world models: compact entries, landmark-based retrieval, and recall from nearly two hours of footage. ICLR 2027.">
+<meta property="og:url" content="https://aslyansky-m.github.io/spatial-memory-codec/">
+<meta property="og:image" content="https://aslyansky-m.github.io/spatial-memory-codec/media/teaser-v30.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<title>Learning a Spatial Memory Codec for Video World Models</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='18' height='22' rx='3' fill='%23244fe6'/%3E%3Crect x='10' y='8' width='18' height='22' rx='3' fill='white' stroke='%23244fe6' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preload" as="image" href="media/teaser-v30.jpg" fetchpriority="high">
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js?v=30"></script>
+<link rel="stylesheet" href="revisits.css">
+<link rel="stylesheet" href="benchmark.css">
+<script defer src="results.js?v=30"></script>
+<link rel="stylesheet" href="drive.css">
+</head>
+<body>
+<a class="skip" href="#method">Skip to the method</a>
+<main id="main">
+  <header class="masthead">
+    <h1>Learning a <span>Spatial Memory Codec</span><br> for Video World Models</h1>
+    <div class="byline"><span>Maksym Aslianskyi<sup>1</sup></span><span>Kfir Aberman<sup>2</sup></span><span>Chaim Baskin<sup>3</sup></span><span>Or Patashnik<sup>1</sup></span></div>
+    <div class="affiliations"><span><sup>1</sup> Tel Aviv University</span><span><sup>2</sup> Google DeepMind</span><span><sup>3</sup> INSIGHT Lab, Ben-Gurion University of the Negev</span></div>
+    <p class="venue">ICLR 2027</p>
+    <div class="institution-logos" role="group" aria-label="Institutions">
+      <a href="https://english.tau.ac.il/" target="_blank" rel="noopener"><img src="assets/logos/tau.png" alt="Tel Aviv University" width="1478" height="788"></a>
+      <a href="https://insight.bgu.ac.il/" target="_blank" rel="noopener"><img src="assets/logos/insight-lab.png" alt="INSIGHT Lab" width="1400" height="253"></a>
+      <a href="https://www.bgu.ac.il/en/" target="_blank" rel="noopener"><img src="assets/logos/bgu.svg" alt="Ben-Gurion University of the Negev" width="200" height="50"></a>
+    </div>
+    <nav aria-label="Project resources">
+      <button type="button" class="code-link" popovertarget="code-notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Code</button>
+      <span id="code-notice" popover>Code will be available soon.</span>
+      <a href="#method"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg>Method</a>
+      <a href="#results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16V9m6 7V4m6 12v-5"/></svg>Results</a>
+      <a href="#citation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4q-3 0-3 3v2.5q0 2.5-2.5 2.5Q6 12 6 14.500V17q0 3 3 3M15 4q3 0 3 3v2.5q0 2.5 2.500 2.500Q18 12 18 14.500V17q0 3-3 3"/></svg>Citation</a>
+    </nav>
+  </header>
+
+  <figure class="cover" id="overview">
+    <div class="opening" data-fps="48">
+      <video preload="none" muted loop playsinline poster="media/teaser-v30.jpg" aria-label="Project video, 2 minutes 41 seconds, with narration and optional English captions. It states the problem, shows how the codec writes and reads memory on an Oxford walk, compares methods, and shows recall on a 20-minute KITTI-360 drive."><source media="(max-width: 800px)" src="media/teaser-v30-720p.mp4" type="video/mp4"><source src="media/teaser-v30.mp4" type="video/mp4"><track kind="captions" label="English" srclang="en" src="media/teaser-v30.vtt"></video>
+      <div class="cover-bar">
+        <button type="button" class="cover-toggle player-icon" aria-label="Play opening video"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 4 20 12 6 20Z"></path><path d="M6 5h4v14H6zm8 0h4v14h-4z"></path></svg></button>
+        <button type="button" class="cover-sound" aria-label="Unmute narration" title="Unmute narration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+        <input class="cover-seek" type="range" min="0" max="7738" value="0" aria-label="Opening video position">
+        <span class="cover-time" aria-hidden="true">0:00</span>
+        <button type="button" class="cover-cc" title="English captions" aria-label="English captions" aria-pressed="false">CC</button>
+        <button type="button" class="cover-full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      </div>
+    </div>
+  </figure>
+
+  <p class="summary"><strong>TL;DR</strong> A video generator that sees only recent frames can forget a place before the camera returns. Our codec lets it recall places from <a href="#long-memory">nearly two hours of footage</a> and generate video at <a href="#efficiency">28.3 fps on one B200</a>.</p>
+
+<section aria-label="With and without memory" class="chapter" id="memory-story">
+
+<div aria-label="Revisit comparison" class="memory-story" data-stage="loading">
+<div class="story-stage">
+<figure class="story-tile past-tile"><canvas aria-label="Observed past" height="512" id="story-past" width="768"></canvas><figcaption>Observed past</figcaption></figure>
+<figure class="story-tile future-tile"><canvas aria-label="Ground-truth future" height="512" id="story-future" width="768"></canvas><figcaption>Ground truth</figcaption><svg aria-hidden="true" class="comparison-focus" preserveaspectratio="none" viewbox="0 0 100 100"><rect height="0" pathlength="100" rx="1.2" width="0" x="0" y="0"></rect></svg></figure>
+<figure class="story-tile with-tile"><canvas aria-label="Generation with memory" height="512" id="story-with" width="768"></canvas><figcaption>With memory</figcaption><svg aria-hidden="true" class="comparison-focus" preserveaspectratio="none" viewbox="0 0 100 100"><rect height="0" pathlength="100" rx="1.2" width="0" x="0" y="0"></rect></svg></figure><figure class="story-tile without-tile"><canvas aria-label="Generation without memory" height="512" id="story-without" width="768"></canvas><figcaption>W/o memory</figcaption><svg aria-hidden="true" class="comparison-focus" preserveaspectratio="none" viewbox="0 0 100 100"><rect height="0" pathlength="100" rx="1.2" width="0" x="0" y="0"></rect></svg></figure>
+
+</div>
+<div aria-hidden="true" class="story-progress"><i id="story-progress"></i></div>
+<div class="story-tools"><span id="story-scene-title"></span><span id="story-count"></span>
+<div aria-label="Choose example" id="story-scenes" role="group"></div>
+<div class="story-actions"><button aria-pressed="false" id="story-hold" type="button">Hold last frame</button><button aria-label="Previous example" id="story-prev" title="Previous example" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m15 5-7 7 7 7"></path></svg></button><button aria-label="Pause animation" id="story-play" title="Pause animation" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path class="pause-icon" d="M8 5v14M16 5v14"></path><path class="play-icon" d="m9 5 10 7-10 7Z"></path></svg></button><button aria-label="Next example" id="story-next" title="Next example" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m9 5 7 7-7 7"></path></svg></button></div>
+</div>
+<video aria-hidden="true" id="story-source" muted="" playsinline="" preload="none"></video><script id="matched-revisits" type="application/json">[{"id":"S11","title":"Golden willows","dataset":"SpatialVID","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional EMA 9500","steps":50,"cfg":1.0,"seed":3407,"generation_start":8.041666666666666,"duration":13.375,"video":"assets/revisits/S11/replay.mp4","thumbnail":"assets/revisits/S11/thumb.jpg","poster":"assets/revisits/S11/poster.jpg","anchor":"assets/revisits/S11/anchor.jpg","record":"assets/revisits/S11/pair.json"},{"id":"S34","title":"Boats in the cove","dataset":"SpatialVID","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":3407,"generation_start":9.625,"duration":15.0,"video":"assets/revisits/S34/replay.mp4","thumbnail":"assets/revisits/S34/thumb.jpg","poster":"assets/revisits/S34/poster.jpg","anchor":"assets/revisits/S34/anchor.jpg","record":"assets/revisits/S34/pair.json"},{"id":"S18","title":"Fjord breakwater","dataset":"SpatialVID","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional EMA 9500","steps":50,"cfg":1.0,"seed":3407,"generation_start":7.041666666666667,"duration":12.375,"video":"assets/revisits/S18/replay.mp4","thumbnail":"assets/revisits/S18/thumb.jpg","poster":"assets/revisits/S18/poster.jpg","anchor":"assets/revisits/S18/anchor.jpg","record":"assets/revisits/S18/pair.json"},{"id":"D002","title":"Balloon shop","dataset":"Sekai walking","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":3407,"generation_start":26.0,"duration":31.375,"video":"assets/revisits/D002/replay.mp4","thumbnail":"assets/revisits/D002/thumb.jpg","poster":"assets/revisits/D002/poster.jpg","anchor":"assets/revisits/D002/anchor.jpg","record":"assets/revisits/D002/pair.json"},{"id":"S08","title":"Snowy footbridge & watermill","dataset":"SpatialVID","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":3407,"generation_start":9.625,"duration":15.0,"video":"assets/revisits/S08/replay.mp4","thumbnail":"assets/revisits/S08/thumb.jpg","poster":"assets/revisits/S08/poster.jpg","anchor":"assets/revisits/S08/anchor.jpg","record":"assets/revisits/S08/pair.json"},{"id":"S28","title":"Sunlit cliff village","dataset":"SpatialVID","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":3407,"generation_start":9.625,"duration":15.0,"video":"assets/revisits/S28/replay.mp4","thumbnail":"assets/revisits/S28/thumb.jpg","poster":"assets/revisits/S28/poster.jpg","anchor":"assets/revisits/S28/anchor.jpg","record":"assets/revisits/S28/pair.json"},{"id":"D072","title":"Coastal rocks","dataset":"Sekai walking","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":3407,"generation_start":46.0,"duration":51.375,"video":"assets/revisits/D072/replay.mp4","thumbnail":"assets/revisits/D072/thumb.jpg","poster":"assets/revisits/D072/poster.jpg","anchor":"assets/revisits/D072/anchor.jpg","record":"assets/revisits/D072/pair.json"},{"id":"S57","title":"Turquoise river & flowers","dataset":"SpatialVID","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":3407,"generation_start":7.458333333333333,"duration":12.833333333333334,"video":"assets/revisits/S57/replay.mp4","thumbnail":"assets/revisits/S57/thumb.jpg","poster":"assets/revisits/S57/poster.jpg","anchor":"assets/revisits/S57/anchor.jpg","record":"assets/revisits/S57/pair.json"},{"id":"D007","title":"Golden sculpture","dataset":"Sekai walking","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":917,"generation_start":29.0,"duration":34.375,"video":"assets/revisits/D007/replay.mp4","thumbnail":"assets/revisits/D007/thumb.jpg","poster":"assets/revisits/D007/poster.jpg","anchor":"assets/revisits/D007/anchor.jpg","record":"assets/revisits/D007/pair.json"},{"id":"S41","title":"Japanese garden","dataset":"SpatialVID","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":3407,"generation_start":9.0,"duration":14.375,"video":"assets/revisits/S41/replay.mp4","thumbnail":"assets/revisits/S41/thumb.jpg","poster":"assets/revisits/S41/poster.jpg","anchor":"assets/revisits/S41/anchor.jpg","record":"assets/revisits/S41/pair.json"},{"id":"S58","title":"Stepping stones","dataset":"SpatialVID","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":3407,"generation_start":9.625,"duration":15.0,"video":"assets/revisits/S58/replay.mp4","thumbnail":"assets/revisits/S58/thumb.jpg","poster":"assets/revisits/S58/poster.jpg","anchor":"assets/revisits/S58/anchor.jpg","record":"assets/revisits/S58/pair.json"},{"id":"S06","title":"Sunny canal bridge","dataset":"SpatialVID","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":3407,"generation_start":8.5,"duration":13.875,"video":"assets/revisits/S06/replay.mp4","thumbnail":"assets/revisits/S06/thumb.jpg","poster":"assets/revisits/S06/poster.jpg","anchor":"assets/revisits/S06/anchor.jpg","record":"assets/revisits/S06/pair.json"},{"id":"S43","title":"Mountain bridge","dataset":"SpatialVID","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":3407,"generation_start":9.625,"duration":15.0,"video":"assets/revisits/S43/replay.mp4","thumbnail":"assets/revisits/S43/thumb.jpg","poster":"assets/revisits/S43/poster.jpg","anchor":"assets/revisits/S43/anchor.jpg","record":"assets/revisits/S43/pair.json"},{"id":"S50","title":"Waterfront houses & waves","dataset":"SpatialVID","geometry":{"x":[0,768,1536],"y":0,"w":768,"h":512},"fps":24,"checkpoint":"Bidirectional step 9000","steps":30,"cfg":5,"seed":3407,"generation_start":9.0,"duration":14.375,"video":"assets/revisits/S50/replay.mp4","thumbnail":"assets/revisits/S50/thumb.jpg","poster":"assets/revisits/S50/poster.jpg","anchor":"assets/revisits/S50/anchor.jpg","record":"assets/revisits/S50/pair.json"}]</script>
+</div><details id="return-protocol"><summary>Inputs and model settings</summary>
+<p id="pair-settings"></p>
+<p>Both runs use the same checkpoint, first image, camera trajectory, prompt and initial noise. Only the run with memory receives the 128 earlier observations. We compare the next 128 frames.</p>
+<p>The preview follows the original video continuously, including frames between sampled observations. Playback speeds up during the first pass and slows near the return. Outlines highlight details for comparison.</p>
+<p>These curated examples are separate from Table 2. SpatialVID and parts of Sekai have recorded training exposure. <a download="" id="pair-record">Download scene settings and frame indices</a></p>
+</details></section>
+
+  <section class="chapter" id="method">
+    <h2>How the codec works</h2>
+    <p class="lead">The codec learns to reconstruct a future view from its camera pose and time. As the archive grows, the reader limits how much the decoder sees.</p>
+    <figure class="codec-figure">
+      <div class="diagram-viewport">
+        <svg id="mf-diagram" role="img" aria-label="The writer compresses eight frames and stores the retained entries. A camera query selects landmarks. The decoder turns the selected entries into features for video generation."></svg>
+      </div>
+      <figcaption>
+        <button type="button" id="codec-play" aria-label="Pause animation">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z"/></svg>
+        </button>
+        <span id="mfd-step"></span><span id="mfd-text"></span>
+      </figcaption>
+    </figure>
+    <div class="method-notes" role="group" aria-label="Codec stages">
+      <div><h3><button type="button" aria-pressed="true">Adaptive writing</button></h3>
+        <p>A causal geometry encoder turns eight frames, their poses and timestamps into four candidate entries. The allocation head drops trailing entries while the predicted reconstruction loss stays within a chosen tolerance.</p></div>
+      <div><h3><button type="button" aria-pressed="false">Sparse Landmark Attention</button></h3>
+        <p>Each entry has a landmark that summarizes its content, pose and time. The reader scores every landmark for the requested view and opens only the top <i>K</i> entries, keeping the decoder’s input bounded.</p></div>
+      <div><h3><button type="button" aria-pressed="false">Video generation</button></h3>
+        <p>The decoder combines the selected entries into features for the target view. An image head can reconstruct the view directly. For video generation, a latent head sends the features to the diffusion transformer.</p></div>
+    </div>
+  </section>
+
+  <section class="chapter" id="autoregression">
+    <h2>Autoregressive video generation</h2>
+    <p class="lead">The model writes each generated clip back to memory before starting the next. Compare the view reconstructed by the codec with the continuation it guides.</p>
+    <div class="sm-ar" role="group" aria-label="DL3DV continuations" data-pass="past">
+  <div class="sm-ar-frames">
+    <figure><figcaption>Observed past</figcaption><div><canvas width="504" height="332"></canvas></div></figure>
+    <figure><figcaption>Memory recall</figcaption><div><canvas width="504" height="332"></canvas></div></figure>
+    <figure><figcaption>AR generation</figcaption><div><canvas width="504" height="332"></canvas></div></figure>
+  </div>
+  <video muted playsinline preload="none" hidden aria-hidden="true"></video>
+  <div class="sm-ar-controls">
+    <button type="button" data-control="toggle" aria-label="Play DL3DV continuation">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 4 20 12 6 20Z"/><path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
+      </svg>
+    </button>
+    <div class="ar-picker" role="group" aria-label="Select a DL3DV scene"></div>
+  </div>
+  <div class="sm-ar-note" hidden></div>
+</div>
+
+    <p class="measurement">These DL3DV examples use 20 sampling steps. We measure generation speed separately with the <a href="#efficiency">optimized four-step model</a>.</p>
+  </section>
+<!-- benchmark start -->
+<section id="comparisons" class="chapter">
+  <h2>Interactive comparisons</h2>
+  <p class="lead">Compare the same camera path across models. Switch methods at any frame, or show all methods together.</p>
+  <div class="bench" role="group" aria-label="Interactive video comparison">
+    <div class="bench-datasets" role="group" aria-label="Choose a dataset"></div>
+    <div class="bench-toolbar">
+      <div class="bench-scenes">
+        <button type="button" data-step="-1" aria-label="Previous scene">‹</button>
+        <span id="bench-id" aria-live="polite"></span>
+        <button type="button" data-step="1" aria-label="Next scene">›</button>
+      </div>
+      <div class="bench-modes">
+        <label><select aria-label="Baseline method" id="bench-model">
+          <optgroup label="Bidirectional"><option>Gen3C</option><option>Matrix-Game 3.5</option></optgroup>
+          <optgroup label="Autoregressive"><option>ReWorld-5B</option><option>SANA-WM</option><option>AlayaWorld v1.1</option></optgroup>
+        </select></label>
+        <button type="button" id="bench-all" aria-pressed="false"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z" stroke="currentColor" fill="none" stroke-width="1.5"/></svg>All methods</button>
+      </div>
+    </div>
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bench-grid"></div>
+    <div class="bench-player">
+      <button type="button" aria-label="Play comparison"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2L18 10 5 18Z"/></svg></button>
+      <input type="range" min="0" max="127" value="0" aria-label="Comparison frame">
+      <output></output>
+    </div>
+    <div class="bench-strip" role="group" aria-label="Scene thumbnails"></div>
+    <p class="bench-info">Scores show PSNR ↑ and LPIPS ↓ for this scene. <button type="button" id="bench-past" aria-expanded="false" aria-controls="past-frames">Observed context</button> <button type="button" id="bench-info" aria-expanded="false" aria-controls="bench-explain">About these clips</button></p>
+    <figure id="past-frames" hidden><img alt="Four frames from the observed sequence"><figcaption>Four views from the observed history, in time order</figcaption></figure>
+    <p id="bench-explain" hidden>These 138 previews come from the paper’s evaluation runs. They show the available comparisons for four datasets. All panels use the same frame and omit the original label strip. The scores come from the full evaluation images. Most clips have 128 future frames. Twelve DL3DV clips have 114–125 valid frames. The table covers all seven datasets.</p>
+  </div>
+</section>
+
+<section class="chapter" data-views="" id="results">
+<h2>Quantitative results</h2>
+<div aria-label="Comparison tables" class="view-options" role="tablist">
+<button aria-controls="generation" aria-selected="true" id="show-generation" role="tab">Generation</button>
+
+
+<button aria-controls="efficiency" aria-selected="false" id="show-efficiency" role="tab">Speed and memory</button></div>
+<div aria-labelledby="show-generation" id="generation" role="tabpanel">
+<p class="lead">Across 178 clips from seven datasets, our bidirectional and autoregressive models achieve the highest mean PSNR and lowest mean LPIPS in their respective groups.</p>
+<div class="research-tools"><strong>Table 2 · Revisit benchmark</strong><select aria-label="Results by dataset" id="paper-dataset"><option value="0">All datasets · 178 clips</option><option value="1">RealEstate10K · 24</option><option value="2">Oxford Spires · 48</option><option value="3">KITTI-360 · 10</option><option value="4">DL3DV · 64</option><option value="5">SpatialVID · 15</option><option value="6">Sekai walking · 15</option><option value="7">MIND · 2</option></select></div>
+<div aria-label="Scores on the revisit benchmark" class="research-scroll" role="region" tabindex="0"><table class="research-table" id="paper-scores"><thead><tr><th scope="col">Method</th><th scope="col">PSNR ↑</th><th scope="col">LPIPS ↓</th><th scope="col"><span class="wide-heading">Rotation error (°) ↓</span><span class="small-heading">ΔR (°) ↓</span></th><th scope="col">MEt3R ↓</th></tr></thead><tbody><tr class="group"><th colspan="5" scope="rowgroup">Bidirectional generation</th></tr><tr data-scores="15.33/0.439/5.79/0.122 16.57/.372 17.26/.426 10.18/.659 13.78/.549 19.02/.255 16.79/.327 13.71/.482"><th scope="row">Gen3C</th><td>15.33</td><td>0.439</td><td>5.79</td><td>0.122</td></tr><tr data-scores="14.90/0.432/2.60/0.116 15.38/.407 16.09/.414 10.50/.622 14.10/.445 17.95/.292 16.05/.361 14.24/.485"><th scope="row">Matrix-Game 3.5</th><td>14.90</td><td>0.432</td><td>2.60</td><td>0.116</td></tr><tr class="our-result" data-scores="17.16/0.313/1.37/0.099 17.30/.334 17.46/.339 15.02/.388 18.08/.257 20.27/.212 17.37/.271 14.65/.393"><th scope="row">Ours, bidirectional</th><td>17.16</td><td>0.313</td><td>1.37</td><td>0.099</td></tr><tr class="group"><th colspan="5" scope="rowgroup">Autoregressive generation</th></tr><tr data-scores="12.41/0.580/16.56/0.107 13.72/.501 11.87/.631 8.73/.699 10.74/.691 15.73/.423 13.48/.520 12.63/.594"><th scope="row">ReWorld-5B</th><td>12.41</td><td>0.580</td><td>16.56</td><td>0.107</td></tr><tr data-scores="12.18/0.602/16.48/0.125 13.18/.569 11.94/.608 9.25/.717 10.58/.690 15.02/.478 13.39/.513 11.91/.640"><th scope="row">SANA-WM</th><td>12.18</td><td>0.602</td><td>16.48</td><td>0.125</td></tr><tr data-scores="13.38/0.554/21.52/0.131 15.34/.427 13.31/.563 9.55/.691 12.55/.676 15.96/.420 14.89/.448 12.05/.654"><th scope="row">AlayaWorld v1.1</th><td>13.38</td><td>0.554</td><td>21.52</td><td>0.131</td></tr><tr class="our-result" data-scores="16.25/0.369/2.00/0.101 17.07/.355 16.53/.397 13.58/.470 17.16/.294 19.48/.251 16.30/.338 13.63/.475"><th scope="row">Ours, AR</th><td>16.25</td><td>0.369</td><td>2.00</td><td>0.101</td></tr><tr class="group"><th colspan="5" scope="rowgroup">Memory-only reconstruction</th></tr><tr data-scores="18.55/0.405/3.37/0.091 18.81/.365 17.40/.523 16.86/.476 20.00/.308 21.87/.269 18.18/.430 16.76/.465"><th scope="row">Ours, memory-only</th><td>18.55</td><td>0.405</td><td>3.37</td><td>0.091</td></tr></tbody></table></div>
+<p class="table-note"><span id="benchmark-note">Each dataset has equal weight. MEt3R excludes MIND. The memory-only codec is scored separately.</span> <a download="" href="table-2.csv">Download scores</a> Training included material from SpatialVID and Sekai. The 64 DL3DV scenes in this benchmark are held out.</p>
+</div>
+
+
+<div aria-labelledby="show-efficiency" hidden="" id="efficiency" role="tabpanel">
+<h3>Generation speed and memory use</h3>
+<p class="lead">The optimized autoregressive model generates <strong>28.3 frames per second</strong> on one B200, including memory writes. With memory disabled it reaches 43.1 fps, but can look back only eight latents.</p>
+<div class="research-tools"><strong>Table B.1 · One B200, batch size 1</strong><button aria-expanded="false" id="speed-scope" type="button">Show all methods</button></div>
+<div aria-label="Generation speed, GPU memory and history" class="research-scroll" role="region" tabindex="0"><table class="research-table"><thead><tr><th scope="col">Method</th><th scope="col">Resolution</th><th scope="col">FPS ↑</th><th scope="col">Peak GPU</th><th scope="col">Growth / h</th><th scope="col">History cutoff</th></tr></thead><tbody><tr class="group"><th colspan="6" scope="rowgroup">Matched resolution · one NVIDIA B200, batch size one</th></tr><tr class="our-result"><th scope="row">Ours AR, memory</th><td>512×768</td><td>28.3</td><td>23.5 GiB</td><td>14.2 GB</td><td>none</td></tr><tr><th scope="row">Ours AR, no memory</th><td>512×768</td><td>43.1</td><td>22.7 GiB</td><td>0</td><td>8 latents</td></tr><tr class="our-result"><th scope="row">Ours bidirectional, memory</th><td>512×768</td><td>5.0</td><td>46.1 GiB</td><td>14.2 GB</td><td>none</td></tr><tr><th scope="row">Ours bidirectional, no memory</th><td>512×768</td><td>10.3</td><td>43.3 GiB</td><td>0</td><td>129 frames</td></tr><tr><th scope="row">AR + 20 RGB frames (simulated)</th><td>512×768</td><td>8.2</td><td>23.7 GiB</td><td>42.5 GB</td><td>none</td></tr></tbody><tbody><tr class="group"><th colspan="6" scope="rowgroup">Other methods at their own resolutions</th></tr><tr><th scope="row">SANA-WM</th><td>704×1280</td><td>11.0</td><td>47 GB</td><td>0</td><td>2 cached blocks</td></tr><tr><th scope="row">ReWorld-5B</th><td>704×1280</td><td>6.7</td><td>68 GB</td><td>0</td><td>30 chunks (576 frames)</td></tr><tr><th scope="row">Matrix-Game 3.5</th><td>704×1280</td><td>1.2</td><td>35 GB</td><td>64 GB</td><td>none</td></tr><tr><th scope="row">AlayaWorld v1.1</th><td>544×960</td><td>0.45</td><td>44 GB</td><td>246 GB</td><td>191 frames</td></tr><tr><th scope="row">Gen3C</th><td>704×1280</td><td>0.05–0.08</td><td>35 GB</td><td>1,200 GB</td><td>none</td></tr><tr><th scope="row">Context-as-Memory†</th><td>640×352</td><td>1.60–0.97</td><td>—</td><td>≈24 GB</td><td>none</td></tr></tbody></table></div>
+<p class="table-note">Peak GPU is the maximum memory in use. Growth measures the history added per hour of generation. The simulated baseline re-encodes 20 retrieved RGB frames on our autoregressive generator.</p>
+<p class="table-note" hidden="" id="speed-footnote">Other methods use their released settings and resolutions. † Context-as-Memory reports its own timing for one to 20 context frames.</p>
+</div></section>
+<section id="long-memory" class="chapter">
+  <h2>Generalization to Long Contexts</h2>
+  <p class="lead">The codec trains on at most 128 observations. On KITTI-360, it can recall a street more than eight minutes after the first pass, without further training.</p>
+  <figure id="kitti-demo" aria-label="KITTI-360 drive 0009">
+    <div class="drive-title"><strong>KITTI-360 · Drive 0009</strong>
+      <div role="group" aria-label="Jump to a phase">
+        <button type="button" data-frame="0" aria-pressed="true">First pass</button>
+        <button type="button" data-frame="100" aria-pressed="false">Revisit</button>
+      </div>
+    </div>
+    <div class="drive-stage">
+      <div class="drive-scenes">
+        <video muted playsinline preload="none" data-poster="media/drive-0009.jpg" data-src="media/drive-0009.mp4" aria-label="The recorded drive, then a comparison of the earlier pass, recorded return, RGB reconstruction and generated video"></video>
+        <div class="drive-labels" hidden><span>Earlier pass</span><span>Ground truth</span><span>Memory recall</span><span>Memory-guided video</span></div>
+        <span class="drive-fast">Fast-forward</span>
+      </div>
+      <div class="drive-map">
+        <canvas width="780" height="780" aria-label="Camera path with the locations of retrieved memory entries"></canvas>
+        <div class="route-legend"><span>Stored</span><span>Camera</span><span hidden>Read</span></div>
+      </div>
+    </div>
+    <div class="drive-controls">
+      <button type="button" id="drive-play" aria-label="Play drive"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2L18 10 5 18Z"/></svg></button>
+      <input type="range" min="0" max="227" value="0" aria-label="KITTI replay frame">
+      <output></output>
+      <button type="button" id="drive-full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    </div>
+    <figcaption>This earlier run stores 11,376 observations in 2,844 entries and reads 16 per view. The map marks the selected locations for each of 128 return views. The earlier pass shows nearby frames sampled along the original route.</figcaption>
+  </figure>
+  <h3>Retrieval at scale</h3>
+  <p class="lead">Across 384 revisits, extending history to <strong>1.98 hours</strong> changed PSNR by at most <strong>0.3 dB</strong>. At 1.65 hours, retrieval and RGB decoding took <strong>19 ms</strong> per view.</p>
+  <figure class="sm-scale" aria-label="KITTI-360 archive scaling, Figure 5">
+  <div class="sm-scale-plots">
+    <div><strong>Revisit PSNR</strong><output></output><svg viewBox="0 0 340 204" role="slider" tabindex="0" aria-label="Revisit quality by archive duration"></svg></div>
+    <div><strong>Query latency</strong><output></output><svg viewBox="0 0 340 204" role="slider" tabindex="0" aria-label="Retrieval and RGB decoding time by archive duration"></svg></div>
+    <div><strong>Archive storage</strong><output></output><svg viewBox="0 0 340 204" role="slider" tabindex="0" aria-label="BF16 storage by archive duration"></svg></div>
+  </div>
+  <div class="sm-scale-axis">Archive duration in hours <span>·</span> <span>Scrub any plot to compare measurements</span></div>
+  <div class="sm-scale-key">
+    <span><i></i>Our codec, sparse</span>
+    <span><i></i>Our codec, dense</span>
+    <span><i></i>1-to-1, sparse</span>
+    <span><i></i>1-to-1, dense</span>
+  </div>
+  <figcaption>PSNR compares nine pooled drives with relevant views alone. We read 12 entries per view and store four per clip (12.6 GiB/h, BF16 entries only). Timings cover retrieval and decoding on one B200 with a cached archive, batch size one. OOM indicates insufficient GPU memory.</figcaption>
+</figure>
+
+</section>
+
+<section class="chapter" data-views="" id="ablations"><h2>Ablations</h2><div aria-label="Codec ablations" class="view-options" role="tablist"><button aria-controls="compression" aria-selected="true" id="show-compression" role="tab">Compression</button><button aria-controls="selection" aria-selected="false" id="show-selection" role="tab">Retrieval</button><button aria-controls="allocation" aria-selected="false" id="show-allocation" role="tab">Adaptive writing</button></div><div aria-labelledby="show-compression" id="compression" role="tabpanel">
+<p class="lead">On 64 held-out DL3DV scenes, the sparse reader uses 6,144 tokens compared with 32,768 for its dense counterpart. Both reconstruct the target view at about 20.9 dB.</p>
+<div class="research-tools"><strong>Table 1a · Compression and reading</strong></div>
+<div aria-label="Encoder and reading mode" class="research-scroll" role="region" tabindex="0"><table class="research-table"><thead><tr><th scope="col">Encoder</th><th scope="col">Reader</th><th scope="col">PSNR ↑</th><th scope="col">SSIM ↑</th><th scope="col">LPIPS ↓</th><th scope="col">Compression</th><th scope="col">Tokens read</th></tr></thead><tbody><tr class="group"><th colspan="7" scope="rowgroup">LagerNVS · stored RGB</th></tr><tr><th scope="row">16 nearest poses</th><td>re-encode</td><td>17.54</td><td>0.529</td><td>0.368</td><td>RGB</td><td>—</td></tr><tr><th scope="row">All 128 sources</th><td>dense</td><td>17.07</td><td>0.518</td><td>0.398</td><td>RGB</td><td>—</td></tr></tbody><tbody><tr class="group"><th colspan="7" scope="rowgroup">Streaming encoders · eight frames per chunk</th></tr><tr><th scope="row">Transformer 1-to-1</th><td>dense</td><td>14.60</td><td>0.526</td><td>0.759</td><td>1×</td><td>196,608</td></tr><tr><th scope="row">Transformer 1-to-1</th><td>SLA (K=4)</td><td>15.68</td><td>0.532</td><td>0.660</td><td>1×</td><td>6,144</td></tr><tr><th scope="row">Fixed bottleneck</th><td>dense</td><td>20.20</td><td>0.616</td><td>0.286</td><td>12×</td><td>16,384</td></tr><tr><th scope="row">Fixed bottleneck</th><td>SLA (K=6)</td><td>20.60</td><td>0.636</td><td>0.289</td><td>12×</td><td>6,144</td></tr><tr><th scope="row">Adaptive bottleneck</th><td>dense</td><td>20.89</td><td>0.641</td><td>0.281</td><td>6×</td><td>32,768</td></tr><tr class="our-result"><th scope="row">Adaptive bottleneck</th><td>SLA (K=12)</td><td>20.91</td><td>0.645</td><td>0.284</td><td>6×</td><td>6,144</td></tr></tbody></table></div>
+<p class="table-note">Compression compares stored token counts with the 1-to-1 encoder. Tokens read counts the decoder input for 128 observations. The adaptive encoder retains all four entries per chunk for this experiment. Dense and sparse readers were trained separately.</p>
+</div><div aria-labelledby="show-selection" hidden="" id="selection" role="tabpanel">
+<p class="lead">Learned retrieval beats nearest-camera selection at all three read budgets. With just four entries, it reaches 20.23 dB, matching the oracle at the precision shown.</p>
+<div class="research-tools"><strong>Table 1b · Entry selection and decoding</strong></div>
+<div aria-label="Selection and decoding" class="research-scroll" role="region" tabindex="0"><table class="research-table"><thead><tr><th scope="col">Selection or decoding rule</th><th scope="col">K = 4</th><th scope="col">K = 8</th><th scope="col">K = 12</th><th scope="col">LPIPS ↓</th></tr></thead><tbody><tr class="group"><th colspan="5" scope="rowgroup">Selection at test time</th></tr><tr><th scope="row">Random entries</th><td>17.75</td><td>18.93</td><td>19.41</td><td>0.364</td></tr><tr><th scope="row">Uniform stride</th><td>18.29</td><td>19.57</td><td>20.00</td><td>0.331</td></tr><tr><th scope="row">Nearest pose</th><td>19.82</td><td>20.52</td><td>20.79</td><td>0.287</td></tr><tr class="our-result"><th scope="row">Learned SLA-Select</th><td>20.23</td><td>20.72</td><td>20.91</td><td>0.284</td></tr><tr><th scope="row">Dense attention oracle</th><td>20.23</td><td>20.76</td><td>20.94</td><td>0.282</td></tr></tbody><tbody><tr class="group"><th colspan="5" scope="rowgroup">Same attention rule in all 12 decoder layers</th></tr><tr><th scope="row">SLA-Decode</th><td>19.38</td><td>19.50</td><td>19.48</td><td>0.373</td></tr><tr><th scope="row">Standard attention</th><td>20.24</td><td>20.72</td><td>20.88</td><td>0.285</td></tr></tbody><tbody><tr class="group"><th colspan="5" scope="rowgroup">Codec fine-tuned for each rule</th></tr><tr><th scope="row">Nearest pose, fine-tuned</th><td>19.59</td><td>20.27</td><td>20.57</td><td>0.291</td></tr><tr><th scope="row">Content only, no pose</th><td>19.79</td><td>20.36</td><td>20.60</td><td>0.304</td></tr></tbody></table></div>
+<p class="table-note">The three <i>K</i> columns report PSNR in dB for 4, 8 or 12 of 64 entries. LPIPS uses 12 entries. The oracle ranks entries with a full dense attention pass. The learned reader combines four layers of score-weighted decoding with eight layers of joint attention.</p>
+</div><div aria-labelledby="show-allocation" hidden="" id="allocation" role="tabpanel">
+<p class="lead">How much can the writer discard? Adjust the tolerance for predicted loss on each observed clip, then compare the measured loss on 128 future frames.</p>
+<label class="budget">Loss tolerance ε <input aria-label="Predicted loss tolerance" max="6" min="0" step="1" type="range" value="3"/><output></output></label>
+<div class="research-tools"><strong>Figure F.1 · Adaptive writing</strong></div>
+<div aria-label="Adaptive writing on 48 clips" class="research-scroll" role="region" tabindex="0">
+<table class="research-table">
+<thead><tr><th>Dataset</th><th>Entries per chunk</th><th>Compression</th><th>PSNR loss</th><th>Within tolerance</th></tr></thead>
+<tbody><tr><th scope="row">Oxford Spires</th><td></td><td></td><td></td><td></td></tr>
+<tr><th scope="row">RealEstate10K</th><td></td><td></td><td></td><td></td></tr></tbody>
+</table></div>
+<p class="table-note">Each dataset has 24 held-out clips. Compression is relative to keeping all four entries. The tolerance guides allocation on the observed frames and does not guarantee the same loss on every future view.</p>
+<script id="loss-data" type="application/json">[[0.1, [3.515625, 1.1377777777777778, 0.03636816469952464, 20], [3.2682291666666665, 1.2239043824701197, 0.08171501941978931, 19]], [0.2, [2.8307291666666665, 1.4130634774609017, 0.04089869481200973, 19], [2.5052083333333335, 1.5966735966735965, 0.1188446603094538, 19]], [0.3, [2.4427083333333335, 1.6375266524520256, 0.05285727108518282, 20], [2.1302083333333335, 1.8777506112469435, 0.14565850577006736, 20]], [0.5, [2.28125, 1.7534246575342465, 0.05983069119974971, 22], [1.8619791666666667, 2.1482517482517482, 0.1903853810702761, 21]], [0.75, [1.8046875, 2.2164502164502164, 0.10872931871563196, 23], [1.3958333333333333, 2.865671641791045, 0.12062622761974733, 23]], [1.0, [1.3880208333333333, 2.8818011257035647, 0.24855688540264964, 22], [0.8515625, 4.697247706422019, 0.20838728857537112, 23]], [1.5, [0.96875, 4.129032258064516, 0.8429745327060422, 21], [0.3098958333333333, 12.907563025210084, 1.0489610120033224, 19]]]</script>
+</div></section>
+<section class="chapter" id="citation">
+  <h2>Citation</h2>
+  <div class="bibtex">
+    <button type="button" class="copy-bibtex">Copy</button>
+<pre><code>@inproceedings{aslianskyi2027spatial,
+  title     = {Learning a Spatial Memory Codec for Video World Models},
+  author    = {Aslianskyi, Maksym and Aberman, Kfir and Baskin, Chaim and Patashnik, Or},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027}
+}</code></pre>
+  </div>
+</section>
+
+<!-- benchmark end -->
+</main>
+<footer><a href="#main">Back to top ↑</a></footer>
+</body>
+</html>

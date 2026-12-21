@@ -1,0 +1,124 @@
+WEBVTT
+
+00:00.300 --> 00:03.445
+Learning a Spatial Memory Codec for Video World Models.
+
+00:03.800 --> 00:07.696
+Video world models generate long trajectories through visual environments.
+
+00:08.000 --> 00:14.026
+When the camera returns to a place, the generation should stay consistent with what was seen there before.
+
+00:14.230 --> 00:20.161
+But the generator works from a short context of recent frames, and the earlier visit is no longer in it.
+
+00:20.360 --> 00:24.969
+Our goal is a long-term memory that keeps generation consistent under revisits.
+
+00:25.467 --> 00:29.973
+Existing approaches usually summarize history into a fixed-size state,
+
+00:29.973 --> 00:33.062
+keep a naive KV cache of the full history,
+
+00:33.062 --> 00:35.853
+or rely on explicit 3D reconstruction.
+
+00:36.258 --> 00:38.770
+We treat long-term memory as a learned codec.
+
+00:38.770 --> 00:42.230
+An encoder writes the observed video into compact entries.
+
+00:42.230 --> 00:46.596
+For each new view, a reader retrieves the few entries it needs for the video generator.
+
+00:46.596 --> 00:49.145
+All three are trained together, end to end.
+
+00:49.837 --> 00:52.007
+Here is the codec on a walk through Oxford.
+
+00:52.157 --> 00:53.717
+The first step is writing.
+
+00:53.717 --> 00:57.049
+Every eight frames, the encoder produces candidate entries,
+
+00:57.049 --> 01:00.843
+and keeps the fewest that stay within a maximum allowed quality drop.
+
+01:01.097 --> 01:03.007
+The second step is storing.
+
+01:03.007 --> 01:05.016
+Each retained entry gets a landmark,
+
+01:05.016 --> 01:08.522
+a compact address that records where and when it was observed,
+
+01:08.522 --> 01:10.101
+and goes into the archive.
+
+01:11.597 --> 01:13.855
+The walk continues for another two minutes.
+
+01:14.058 --> 01:15.840
+The third step is reading.
+
+01:15.840 --> 01:17.071
+When the camera returns,
+
+01:17.071 --> 01:20.391
+the reader scores the landmarks for the target pose and time,
+
+01:20.391 --> 01:23.168
+and selects the 16 most relevant entries.
+
+01:23.267 --> 01:27.542
+Decoding only these entries, the codec reconstructs the revisited views.
+
+01:29.838 --> 01:33.371
+The video generator uses the same retrieved memory as context,
+
+01:33.371 --> 01:36.204
+and remains consistent with what was observed before.
+
+01:36.800 --> 01:41.993
+Our method outperforms world models with explicit 3D, hybrid, and implicit memories.
+
+01:43.946 --> 01:48.047
+On each revisit, the box marks a region to compare with the ground truth.
+
+01:52.746 --> 01:55.955
+In this highly dynamic example with fine structures,
+
+01:55.955 --> 01:59.834
+our learning-based method outperforms reconstruction-based methods.
+
+02:00.525 --> 02:05.361
+Across seven datasets, our models lead both groups in PSNR and LPIPS.
+
+02:05.967 --> 02:10.896
+The memory scales to nearly two hours of observations, far beyond the training horizon.
+
+02:11.542 --> 02:14.113
+Here, a 20-minute drive is written to the archive.
+
+02:14.912 --> 02:18.122
+Eight minutes later, the car returns to this street.
+
+02:18.122 --> 02:23.324
+For each view, the reader opens 16 of more than 2,800 stored entries.
+
+02:23.929 --> 02:28.349
+Dense reading slows as the archive grows, then runs out of memory.
+
+02:28.349 --> 02:31.258
+Sparse reading stays near 19 ms.
+
+02:31.609 --> 02:35.731
+With memory, our autoregressive model generates 28 frames per second.
+
+02:36.829 --> 02:38.881
+More results are on the project page.

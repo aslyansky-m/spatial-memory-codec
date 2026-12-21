@@ -1,0 +1,59 @@
+#autoregression{padding-bottom:0}
+#comparisons,#results{max-width:1080px}
+#results{padding-bottom:84px}
+#results .lead{margin:18px auto 24px;text-align:center}
+#results .view-options,.bench-datasets{display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,44px);margin:18px auto 25px}
+#results .view-options button,.bench-datasets button{color:var(--sub);border-bottom:2px solid transparent;padding:6px 0;font-size:16px;font-weight:700}
+#results .view-options button[aria-selected=true],.bench-datasets button[aria-pressed=true]{color:var(--blue);border-color:currentColor}
+#results .view-options button:hover,.bench button:hover{color:var(--blue)}
+.bench-toolbar,.bench-scenes,.bench-modes,.bench-player,#bench-all{display:flex;align-items:center}
+.bench-toolbar{justify-content:space-between;margin:0 0 13px;font-size:15px}
+.bench-scenes,.bench-modes{gap:10px}
+.bench-scenes button{font:23px/1 Arial;width:32px;height:32px;border-radius:50%;background:var(--wash)}
+#bench-id,.bench-player output{font-variant-numeric:tabular-nums}
+.bench-modes select,#bench-all{height:36px;border-radius:7px;border:1px solid #d9dfe9;padding:0 11px;background:white;gap:8px;font-size:14px}
+#bench-all[aria-pressed=true]{background:var(--blue-l);color:var(--blue);border-color:#c1cbfd}
+.bench-modes select:disabled{opacity:.48}
+.bench-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:12px}
+.bench-grid figcaption{font-weight:700;font-size:16px;margin:6px 0 9px;line-height:1.25}
+.bench-grid figure{text-align:center;min-width:0}
+.bench-grid canvas{width:100%;height:auto;display:block;background:#f4f5fa;border-radius:6px}
+.bench-grid figure div{font-size:14px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums;white-space:pre}
+.bench-grid .is-ours figcaption{color:var(--blue)}
+.bench-player{gap:12px;margin:8px 0}
+.bench-player button{width:31px;height:36px;display:grid;place-items:center}
+.bench-player svg{width:17px;fill:currentColor}
+.bench-player input{flex:1;min-width:0;height:30px;appearance:none;background:linear-gradient(to right,var(--blue) var(--elapsed),#dce2ed var(--elapsed)) center/100% 3px no-repeat}
+.bench-player input::-webkit-slider-thumb{appearance:none;background:var(--blue);width:10px;height:10px;border-radius:50%}
+.bench-player output{font-size:14px;color:var(--sub);min-width:72px;text-align:right}
+.bench-strip{display:flex;position:relative;gap:9px;padding:5px 5px 10px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#cdd6e2 transparent}
+.bench-strip button{flex:none;width:clamp(75px,8vw,106px);border-radius:5px;overflow:hidden;opacity:.72}
+.bench-strip img{width:100%;aspect-ratio:1.8;display:block;object-fit:cover}
+.bench-strip button[aria-pressed=true]{outline:2px solid var(--blue);outline-offset:2px;opacity:1}
+.bench-strip button:hover,.bench-strip button:focus-visible{opacity:1}
+.bench-info,#bench-explain{font-size:14px;color:var(--sub);max-width:750px;margin:12px auto 0;text-align:center}
+.bench-info button{color:var(--blue);margin-left:6px}
+#efficiency{width:100%}
+#efficiency h3{font-size:22px;margin-top:30px}
+#results .research-table :is(td,th):not(:first-child){text-align:right}
+#results .research-table tr.group th{background:#f6f8fb;padding-block:8px}
+#results .research-tools{flex-wrap:wrap}
+#results .table-note{font-size:14px;text-align:left;margin-top:12px}
+@media(max-width:740px){
+ #results .view-options,.bench-datasets{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:12px auto 20px;max-width:400px}
+ #results .view-options button,.bench-datasets button{font-size:14px;justify-self:center}
+ .bench-toolbar{justify-content:center;flex-wrap:wrap;gap:10px 24px}
+ .bench-modes select,#bench-all{font-size:13px;padding-inline:7px}
+ .bench-grid{grid-template-columns:1fr 1fr;gap:9px}
+ .bench-grid:not(.expanded) figure:first-child{grid-column:span 2;width:58%;justify-self:center}
+ .bench-grid figcaption{font-size:13px;min-height:2.5em;display:grid;align-items:end;margin:0 0 5px}
+ .bench-grid figure div{font-size:12px;white-space:normal}
+ #results .research-tools{font-size:14px}
+ #results .research-tools :is(select,button){max-width:100%}
+}
+
+#past-frames{max-width:768px;margin:15px auto 0}
+#past-frames img{display:block;width:100%;border-radius:6px}
+#past-frames figcaption{color:var(--sub);font-size:14px;margin-top:6px}
+.bench-info button[aria-expanded=true]{text-decoration:underline;text-underline-offset:4px}
+#results .research-scroll:focus-visible{outline-offset:2px}

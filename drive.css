@@ -1,0 +1,67 @@
+#results{padding-bottom:0}
+#long-memory h3{margin:56px auto 0}
+#long-memory h3+.lead{margin-bottom:10px}
+#long-memory h3+.lead+.lead{margin-top:0}
+#kitti-demo{margin:30px auto 0}
+.drive-title,.drive-title>div,.drive-controls,.route-legend,.drive-links,.budget{display:flex;align-items:center}
+.drive-title{justify-content:space-between;gap:12px;margin-bottom:12px;font-size:16px}
+.drive-title>div{background:#f1f3f7;padding:3px;border-radius:8px;gap:2px}
+.drive-title button{font-weight:700;font-size:14px;color:var(--sub);padding:5px 15px;border-radius:6px}
+.drive-title [aria-pressed=true]{background:white;box-shadow:0 1px 3px #13274815;color:var(--blue)}
+.drive-stage{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.drive-scenes,.drive-map{border-radius:9px;overflow:hidden;position:relative}
+.drive-scenes{background:#edf1f6}
+.drive-scenes video{display:block;width:100%;aspect-ratio:1664/880;object-fit:cover}
+.drive-labels{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;pointer-events:none}
+.drive-labels:after,.drive-labels:before{content:"";position:absolute;background:white}
+.drive-labels:before{height:100%;width:5px;left:calc(50% - 2.5px)}
+.drive-labels:after{height:5px;width:100%;top:calc(50% - 2.5px)}
+.drive-labels span,.drive-fast{display:flex;align-items:end;padding:9px 13px;font-size:clamp(12px,1.24vw,16px);font-weight:700;color:white;letter-spacing:.005em;text-shadow:0 1px 3px #0009;background:linear-gradient(transparent 65%,#061024b5)}
+.drive-fast{position:absolute;inset:0;background:linear-gradient(transparent 80%,#061024a8)}
+.drive-map{background:#f6f8fb;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.drive-map canvas{position:absolute;height:90%;width:96%;top:0;object-fit:contain}
+.route-legend{position:absolute;bottom:3%;gap:16px;justify-content:center;color:#414f62;font-size:13px}
+.route-legend span:before{content:"";display:inline-block;width:10px;height:4px;border-radius:3px;background:#d49638;margin:0 6px 3px 0}
+.route-legend span:nth-child(2):before{background:#167ba9}
+.route-legend span:nth-child(3):before{background:#363ce6}
+.drive-controls{gap:12px;margin:7px 0}
+.drive-controls button{width:32px;height:36px;display:grid;place-items:center}
+.drive-controls button:hover{color:var(--blue)}
+.drive-controls svg{width:18px}
+#drive-play svg{fill:currentColor}
+.drive-controls output{min-width:96px;font-size:14px;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+.drive-controls input{min-width:0;flex:1;appearance:none;height:28px;background:linear-gradient(to right,var(--blue) var(--pos),#dbe2ec var(--pos)) center/100% 3px no-repeat}
+.drive-controls input::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:100%;background:var(--blue)}
+.drive-controls input::-moz-range-thumb{width:11px;height:11px;border:none;border-radius:100%;background:var(--blue)}
+#kitti-demo:fullscreen{display:flex;flex-direction:column;justify-content:center;background:white;padding:3vw;margin:0}
+#kitti-demo:fullscreen .drive-stage{width:min(100%,180vh);margin-inline:auto}
+#kitti-demo figcaption,#long-memory .sm-scale figcaption{font-size:14px;line-height:1.55;color:var(--sub);margin-inline:auto;max-width:810px;text-align:center}
+#long-memory .sm-scale{text-align:center}
+#long-memory .sm-scale-key{margin:14px auto 16px}
+.drive-links,.budget{justify-content:center;gap:21px;flex-wrap:wrap;margin-top:16px;font-size:15px}
+#ablations .lead{margin-inline:auto;text-align:center}
+#ablations .view-options{margin:24px auto 20px}
+#ablations .view-options button{font-weight:700}
+#ablations .research-table tr.group th{background:#f6f8fb;padding-block:8px}
+#ablations .research-table tr:not(.group)>td{text-align:right}
+.budget{gap:14px;max-width:610px;margin-inline:auto}
+.budget input{flex:1;min-width:60px;accent-color:var(--blue)}
+.budget output{min-width:65px;color:var(--blue);font-weight:bold}
+#citation{max-width:940px;margin:70px auto 0}
+.bibtex{text-align:left}
+.bibtex pre{padding-right:82px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:780px){
+ .drive-stage{grid-template-columns:1fr;gap:7px}
+ .drive-map{height:clamp(145px,43vw,225px)}
+ .drive-map canvas{width:64%;height:100%;left:0}
+ .route-legend{right:8%;bottom:auto;align-items:start;flex-direction:column;gap:6px}
+ .drive-title{font-size:14px;gap:6px}
+ .drive-title button{font-size:12px;padding:5px 8px}
+ .drive-controls{gap:4px}
+ .drive-controls output{font-size:12px;min-width:80px}
+ .drive-labels span{font-size:clamp(10px,2.6vw,13px);padding:5px 7px}
+ #ablations .view-options{gap:12px;flex-wrap:wrap}
+ #ablations .view-options button{font-size:14px}
+ .bibtex pre{padding:48px 14px 14px}
+ #kitti-demo:fullscreen{overflow:auto}
+}
